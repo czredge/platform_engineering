@@ -42,8 +42,11 @@ syft localhost:5000/hello@sha256:<digest> -o spdx-json > sbom.json
 cosign attest --key cosign.key --type spdxjson --predicate sbom.json localhost:5000/hello@sha256:<digest>
 cosign verify-attestation --key cosign.pub --type spdxjson localhost:5000/hello@sha256:<digest>
 ```
-   In a pipeline, the folder's `build/sign-and-attest.sh` does steps 2 and 3 in one go.
-4. Add the folder's gate (`hello-deploy/policies/only-signed-images.yaml`) to your deployment repository, and run it on a change that points at an unsigned image: `kyverno apply policies/only-signed-images.yaml --resource apps/hello/deployment.yaml; echo "exit=$?"`
+4. In a pipeline, the folder's `build/sign-and-attest.sh` does steps 2 and 3 in one go. Add the folder's gate (`hello-deploy/policies/only-signed-images.yaml`) to your deployment repository, and run it on a change that points at an unsigned image:
+```
+kyverno apply policies/only-signed-images.yaml --resource apps/hello/deployment.yaml
+echo "exit=$?"
+```
 5. Make a second key pair, sign another image with it, and show that verifying with the pipeline's key fails.
 
 ## You're done when

@@ -46,6 +46,7 @@ Each lesson has its own folder, named after the lesson: `p4v1` is Stage 4, lesso
 
 | Folder | Lesson |
 | --- | --- |
+| | **Part A: Engineering Automation** |
 | [`p2v1`](p2v1/) | P2-V1 · Command-Line Scripting |
 | [`p2v2`](p2v2/) | P2-V2 · Python Fundamentals |
 | [`p2v3`](p2v3/) | P2-V3 · Git and Collaboration |
@@ -54,6 +55,9 @@ Each lesson has its own folder, named after the lesson: `p4v1` is Stage 4, lesso
 | [`p2v6`](p2v6/) | P2-V6 · Configuration Management |
 | [`p2v7`](p2v7/) | P2-V7 · Infrastructure as Code |
 | [`p2v8`](p2v8/) | P2-V8 · Technical Communication |
+| [`p2v19`](p2v19/) | Start Project 1: an Automated Configuration Change (book page; files in `p2v19`) |
+| | **Part B: Artificial Intelligence** |
+| | AI Basics (a reading guide in the book: no lab files) |
 | [`p2v9`](p2v9/) | P2-V9 · How AI Works |
 | [`p2v10`](p2v10/) | P2-V10 · Understanding LLMs |
 | [`p2v11`](p2v11/) | P2-V11 · Writing Useful Prompts |
@@ -99,6 +103,7 @@ Each lesson has its own folder, named after the lesson: `p4v1` is Stage 4, lesso
 
 | Folder | Lesson |
 | --- | --- |
+| | The Life of a Change (a reading page in the book) |
 | [`p5v1`](p5v1/) | P5-V1 · Designing a Delivery Pipeline |
 | [`p5v2`](p5v2/) | P5-V2 · Artifacts and Environments |
 | [`p5v3`](p5v3/) | P5-V3 · Deployment Strategies |

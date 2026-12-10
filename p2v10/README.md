@@ -16,7 +16,9 @@ Your lab VM and an AI assistant. Time: about 45 minutes, including the video.
 
 ## Files
 
-This lab needs no files from this folder: you work with your own system and the commands below.
+This folder holds:
+
+- [`WORKSHEET.md`](WORKSHEET.md)
 
 ## Steps
 
@@ -40,6 +42,10 @@ This lab needs no files from this folder: you work with your own system and the 
 
 - **Round 1 is already correct.** Some assistants guess well. Score it anyway: was it specific to your system, and could you test it?
 - **The assistant remembers earlier chats.** Turn off memory for this test, or use a fresh account or project.
+
+## About this kit
+
+`WORKSHEET.md` has the three prompts, the scoring table, and the fix to verify at the end.
 
 ## Safety
 

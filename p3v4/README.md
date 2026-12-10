@@ -43,8 +43,7 @@ openssl req -new -newkey rsa:2048 -nodes -keyout hello.key -out hello.csr \
 openssl x509 -req -in hello.csr -CA ca.crt -CAkey ca.key -CAcreateserial \
   -days 90 -extfile hello.ext -out hello.crt
 ```
-The folder's `make-lab-ca.sh` runs steps 1 and 2 for you, and keeps the files in `~/pki`.
-3. Install the certificate and key where the folder's nginx config expects them, make the key readable only by root, test, and reload nginx.
+3. The folder's `make-lab-ca.sh` runs steps 1 and 2 for you, and keeps the files in `~/pki`. Install the certificate and key where the folder's nginx config expects them, make the key readable only by root, test, and reload nginx.
 4. Trust the CA, then check:
 ```
 sudo cp ca.crt /usr/local/share/ca-certificates/lab-root-ca.crt
