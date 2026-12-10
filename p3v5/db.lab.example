@@ -1,0 +1,14 @@
+; zone file for lab.example (fictional, lab only)
+$TTL 300
+@       IN SOA  ns1.lab.example. admin.lab.example. (
+                1       ; serial: add 1 on every change
+                3600    ; refresh
+                600     ; retry
+                604800  ; expire
+                300 )   ; negative-answer TTL
+        IN NS   ns1.lab.example.
+ns1     IN A    127.0.0.1
+hello   IN A    127.0.0.1
+api     IN A    192.0.2.10
+www     IN CNAME hello.lab.example
+_http._tcp.api IN SRV 0 0 8000 api.lab.example.

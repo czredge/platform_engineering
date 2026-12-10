@@ -1,0 +1,23 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: pipeline-exporter
+  namespace: data
+spec:
+  replicas: 1
+  selector: { matchLabels: { app: pipeline-exporter } }
+  template:
+    metadata:
+      labels: { app: pipeline-exporter }
+      annotations: { prometheus.io/scrape: "true", prometheus.io/port: "9108" }
+    spec:
+      containers:
+      - name: exporter
+        image: localhost:5000/orders-pipeline@sha256:c85e53e75ad04c659ab0007d91dc3a4f2d9e27a6f5e8f96668933a71706659d6   # 1.0
+        args: ["exporter.py"]
+        envFrom:
+        - secretRef: { name: pipeline-env }
+        ports: [{ containerPort: 9108 }]
+        resources:
+          requests: { cpu: 10m, memory: 64Mi }
+          limits: { memory: 256Mi }

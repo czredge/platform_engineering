@@ -1,0 +1,50 @@
+# After merge to main: build once, push, describe, sign, and propose the new build for staging.
+name: release
+on:
+  push:
+    branches: [main]
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    env:
+      REGISTRY: ${{ vars.REGISTRY }}          # e.g. localhost:5000
+      DEPLOY_REPO: ${{ vars.DEPLOY_REPO }}    # e.g. http://git.example/platform/hello-deploy.git
+      FORGE_API: ${{ vars.FORGE_API }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Test
+        run: go vet ./... && go test ./...
+      - name: Build and push, once
+        run: |
+          tag="${GITHUB_SHA::7}"
+          docker build -q --build-arg VERSION="$tag" -t "$REGISTRY/hello:$tag" .
+          docker push -q "$REGISTRY/hello:$tag"
+          digest=$(docker inspect --format '{{index .RepoDigests 0}}' "$REGISTRY/hello:$tag")
+          echo "IMAGE=$digest" >> "$GITHUB_ENV"
+          echo "built $digest"
+      - name: SBOM, signature, signed SBOM
+        env:
+          COSIGN_KEY: ${{ secrets.COSIGN_KEY }}
+          COSIGN_PASSWORD: ${{ secrets.COSIGN_PASSWORD }}
+          SYFT_CHECK_FOR_APP_UPDATE: "false"
+          COSIGN_OFFLINE: ${{ vars.COSIGN_OFFLINE }}   # empty normally; offline flags in a lab with no transparency log
+        run: |
+          syft -q "$IMAGE" -o spdx-json=sbom.spdx.json
+          cosign sign   --yes --key env://COSIGN_KEY $COSIGN_OFFLINE "$IMAGE"
+          cosign attest --yes --key env://COSIGN_KEY $COSIGN_OFFLINE --type spdxjson --predicate sbom.spdx.json "$IMAGE"
+      - name: Propose it for staging
+        env:
+          TOKEN: ${{ secrets.DEPLOY_TOKEN }}
+        run: |
+          tag="${GITHUB_SHA::7}"; digest="${IMAGE#*@}"
+          # no credential helper: on a shared runner it would save the token for every later job
+          git -c credential.helper= clone -q "${DEPLOY_REPO/:\/\//://bot:$TOKEN@}" deploy && cd deploy
+          git config credential.helper ""
+          git switch -q -c "staging-$tag"
+          (cd envs/staging && kustomize edit set image "$REGISTRY/hello@$digest")
+          git -c user.name=release-bot -c user.email=bot@lab.example commit -qam "staging: hello $tag"
+          git push -q origin "staging-$tag"
+          jq -n --arg h "staging-$tag" --arg t "staging: hello $tag" '{head: $h, base: "main", title: $t}' \
+            | curl -sf -X POST -H "Authorization: token $TOKEN" -H "Content-Type: application/json" -d @- \
+                "$FORGE_API/repos/platform/hello-deploy/pulls" | jq -r '"opened PR #\(.number): \(.title)"'

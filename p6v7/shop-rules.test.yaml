@@ -1,0 +1,25 @@
+# promtool test rules alerts/shop-rules.test.yaml
+rule_files: [ shop-rules.yaml ]
+evaluation_interval: 1m
+tests:
+  - name: declined cards are not errors; real failures page once they've lasted 5 minutes
+    interval: 1m
+    input_series:
+      - series: 'http_requests_total{namespace="shop",service="shop",route="/checkout",status="200"}'
+        values: '0+95x20'
+      - series: 'http_requests_total{namespace="shop",service="shop",route="/checkout",status="402"}'
+        values: '0+10x20'          # declines: never count
+      - series: 'http_requests_total{namespace="shop",service="shop",route="/checkout",status="502"}'
+        values: '0x9 0+5x10'       # failures start at minute 10
+    alert_rule_test:
+      - { eval_time: 9m,  alertname: CheckoutErrorsHigh, exp_alerts: [] }
+      - { eval_time: 13m, alertname: CheckoutErrorsHigh, exp_alerts: [] }     # failing, but not above 2% for 5 minutes yet
+      - eval_time: 19m
+        alertname: CheckoutErrorsHigh
+        exp_alerts:
+          - exp_labels: { severity: page, team: shop }
+            exp_annotations:
+              summary: "More than 2% of checkouts are failing (4.545%)"
+              description: "Customers can't pay. Check the payments service and the database first."
+              runbook_url: "http://git.lab.example:3000/platform/runbooks/src/branch/main/checkout-errors.md"
+              dashboard: "https://dashboards.lab.example/projects/shop/dashboards/shop-health"

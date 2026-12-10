@@ -1,0 +1,11 @@
+# Planned actions, such as drains, may take away at most one web pod at a time.
+# A drain waits rather than evict a second one. Use it with at least three replicas.
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: web
+spec:
+  maxUnavailable: 1
+  selector:
+    matchLabels:
+      app: web

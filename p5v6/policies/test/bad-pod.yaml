@@ -1,0 +1,12 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: debug-root
+  namespace: web
+spec:
+  containers:
+    - name: shell
+      image: localhost:5000/toolbox:1
+      command: ["sleep", "3600"]
+      securityContext:
+        privileged: true

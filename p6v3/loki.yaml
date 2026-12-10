@@ -1,0 +1,60 @@
+# Loki, single binary, storing on a volume. Enough for a lab; production splits it up and uses object storage.
+apiVersion: v1
+kind: ConfigMap
+metadata: { name: loki, namespace: monitoring }
+data:
+  config.yaml: |
+    auth_enabled: false
+    server: { http_listen_port: 3100 }
+    common:
+      path_prefix: /loki
+      replication_factor: 1
+      ring: { kvstore: { store: inmemory } }
+      storage:
+        filesystem: { chunks_directory: /loki/chunks, rules_directory: /loki/rules }
+    schema_config:
+      configs:
+        - { from: "2026-01-01", store: tsdb, object_store: filesystem, schema: v13, index: { prefix: index_, period: 24h } }
+    limits_config:
+      retention_period: 168h
+      allow_structured_metadata: true
+    compactor: { working_directory: /loki/compactor, retention_enabled: true, delete_request_store: filesystem }
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata: { name: loki, namespace: monitoring }
+spec: { accessModes: [ReadWriteOnce], resources: { requests: { storage: 4Gi } } }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: loki, namespace: monitoring }
+spec:
+  replicas: 1
+  strategy: { type: Recreate }
+  selector: { matchLabels: { app: loki } }
+  template:
+    metadata:
+      labels: { app: loki }
+      annotations: { prometheus.io/scrape: "true", prometheus.io/port: "3100" }
+    spec:
+      securityContext: { fsGroup: 10001 }
+      containers:
+        - name: loki
+          image: localhost:5000/loki@sha256:4ec98a97ab4f250c9b1b2493ec3b998cf1f9e5002cd7ed055d562cbcf9383199   # 3.7.8
+          args: ["-config.file=/etc/loki/config.yaml"]
+          ports: [ { name: http, containerPort: 3100 } ]
+          readinessProbe: { httpGet: { path: /ready, port: 3100 }, initialDelaySeconds: 10 }
+          resources: { requests: { cpu: 100m, memory: 256Mi }, limits: { memory: 1Gi } }
+          volumeMounts:
+            - { name: config, mountPath: /etc/loki }
+            - { name: data, mountPath: /loki }
+      volumes:
+        - { name: config, configMap: { name: loki } }
+        - { name: data, persistentVolumeClaim: { claimName: loki } }
+---
+apiVersion: v1
+kind: Service
+metadata: { name: loki, namespace: monitoring }
+spec:
+  selector: { app: loki }
+  ports: [ { name: http, port: 3100 } ]

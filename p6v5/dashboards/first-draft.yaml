@@ -1,0 +1,267 @@
+# The first draft: every metric I could find, one panel each.
+kind: Dashboard
+metadata:
+  name: shop-first-draft
+  project: shop
+spec:
+  display:
+    name: Shop (first draft)
+  duration: 30m
+  refreshInterval: 30s
+  panels:
+    p0:
+      kind: Panel
+      spec:
+        display:
+          name: http_requests_total
+        plugin:
+          kind: TimeSeriesChart
+          spec: {}
+        queries:
+        - kind: TimeSeriesQuery
+          spec:
+            plugin:
+              kind: PrometheusTimeSeriesQuery
+              spec:
+                query: http_requests_total{namespace="shop"}
+    p1:
+      kind: Panel
+      spec:
+        display:
+          name: request rate by pod
+        plugin:
+          kind: TimeSeriesChart
+          spec: {}
+        queries:
+        - kind: TimeSeriesQuery
+          spec:
+            plugin:
+              kind: PrometheusTimeSeriesQuery
+              spec:
+                query: sum by (pod) (rate(http_requests_total{namespace="shop"}[5m]))
+    p2:
+      kind: Panel
+      spec:
+        display:
+          name: duration sum
+        plugin:
+          kind: TimeSeriesChart
+          spec: {}
+        queries:
+        - kind: TimeSeriesQuery
+          spec:
+            plugin:
+              kind: PrometheusTimeSeriesQuery
+              spec:
+                query: rate(http_request_duration_seconds_sum{namespace="shop"}[5m])
+    p3:
+      kind: Panel
+      spec:
+        display:
+          name: duration count
+        plugin:
+          kind: TimeSeriesChart
+          spec: {}
+        queries:
+        - kind: TimeSeriesQuery
+          spec:
+            plugin:
+              kind: PrometheusTimeSeriesQuery
+              spec:
+                query: rate(http_request_duration_seconds_count{namespace="shop"}[5m])
+    p4:
+      kind: Panel
+      spec:
+        display:
+          name: container CPU
+        plugin:
+          kind: TimeSeriesChart
+          spec: {}
+        queries:
+        - kind: TimeSeriesQuery
+          spec:
+            plugin:
+              kind: PrometheusTimeSeriesQuery
+              spec:
+                query: rate(container_cpu_usage_seconds_total{namespace="shop"}[5m])
+    p5:
+      kind: Panel
+      spec:
+        display:
+          name: container memory
+        plugin:
+          kind: TimeSeriesChart
+          spec: {}
+        queries:
+        - kind: TimeSeriesQuery
+          spec:
+            plugin:
+              kind: PrometheusTimeSeriesQuery
+              spec:
+                query: container_memory_working_set_bytes{namespace="shop"}
+    p6:
+      kind: Panel
+      spec:
+        display:
+          name: network rx
+        plugin:
+          kind: TimeSeriesChart
+          spec: {}
+        queries:
+        - kind: TimeSeriesQuery
+          spec:
+            plugin:
+              kind: PrometheusTimeSeriesQuery
+              spec:
+                query: rate(container_network_receive_bytes_total{namespace="shop"}[5m])
+    p7:
+      kind: Panel
+      spec:
+        display:
+          name: network tx
+        plugin:
+          kind: TimeSeriesChart
+          spec: {}
+        queries:
+        - kind: TimeSeriesQuery
+          spec:
+            plugin:
+              kind: PrometheusTimeSeriesQuery
+              spec:
+                query: rate(container_network_transmit_bytes_total{namespace="shop"}[5m])
+    p8:
+      kind: Panel
+      spec:
+        display:
+          name: python GC
+        plugin:
+          kind: TimeSeriesChart
+          spec: {}
+        queries:
+        - kind: TimeSeriesQuery
+          spec:
+            plugin:
+              kind: PrometheusTimeSeriesQuery
+              spec:
+                query: rate(python_gc_collections_total{namespace="shop"}[5m])
+    p9:
+      kind: Panel
+      spec:
+        display:
+          name: process memory
+        plugin:
+          kind: TimeSeriesChart
+          spec: {}
+        queries:
+        - kind: TimeSeriesQuery
+          spec:
+            plugin:
+              kind: PrometheusTimeSeriesQuery
+              spec:
+                query: process_resident_memory_bytes{namespace="shop"}
+    p10:
+      kind: Panel
+      spec:
+        display:
+          name: open fds
+        plugin:
+          kind: TimeSeriesChart
+          spec: {}
+        queries:
+        - kind: TimeSeriesQuery
+          spec:
+            plugin:
+              kind: PrometheusTimeSeriesQuery
+              spec:
+                query: process_open_fds{namespace="shop"}
+    p11:
+      kind: Panel
+      spec:
+        display:
+          name: scrape duration
+        plugin:
+          kind: TimeSeriesChart
+          spec: {}
+        queries:
+        - kind: TimeSeriesQuery
+          spec:
+            plugin:
+              kind: PrometheusTimeSeriesQuery
+              spec:
+                query: scrape_duration_seconds{namespace="shop"}
+  layouts:
+  - kind: Grid
+    spec:
+      items:
+      - x: 0
+        y: 0
+        width: 6
+        height: 6
+        content:
+          $ref: '#/spec/panels/p0'
+      - x: 6
+        y: 0
+        width: 6
+        height: 6
+        content:
+          $ref: '#/spec/panels/p1'
+      - x: 12
+        y: 0
+        width: 6
+        height: 6
+        content:
+          $ref: '#/spec/panels/p2'
+      - x: 18
+        y: 0
+        width: 6
+        height: 6
+        content:
+          $ref: '#/spec/panels/p3'
+      - x: 0
+        y: 6
+        width: 6
+        height: 6
+        content:
+          $ref: '#/spec/panels/p4'
+      - x: 6
+        y: 6
+        width: 6
+        height: 6
+        content:
+          $ref: '#/spec/panels/p5'
+      - x: 12
+        y: 6
+        width: 6
+        height: 6
+        content:
+          $ref: '#/spec/panels/p6'
+      - x: 18
+        y: 6
+        width: 6
+        height: 6
+        content:
+          $ref: '#/spec/panels/p7'
+      - x: 0
+        y: 12
+        width: 6
+        height: 6
+        content:
+          $ref: '#/spec/panels/p8'
+      - x: 6
+        y: 12
+        width: 6
+        height: 6
+        content:
+          $ref: '#/spec/panels/p9'
+      - x: 12
+        y: 12
+        width: 6
+        height: 6
+        content:
+          $ref: '#/spec/panels/p10'
+      - x: 18
+        y: 12
+        width: 6
+        height: 6
+        content:
+          $ref: '#/spec/panels/p11'

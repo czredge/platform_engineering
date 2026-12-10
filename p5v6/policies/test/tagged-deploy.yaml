@@ -1,0 +1,16 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: quick-test
+  namespace: web
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app: quick-test }
+  template:
+    metadata:
+      labels: { app: quick-test }
+    spec:
+      containers:
+        - name: hello
+          image: localhost:5000/hello:1.2

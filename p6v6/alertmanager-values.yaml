@@ -1,0 +1,24 @@
+# Alertmanager: page-worthy alerts go to the on-call receiver; everything else to a ticket queue.
+alertmanager:
+  enabled: true
+  image:
+    repository: localhost:5000/alertmanager
+    tag: "v0.35.1@sha256:19cac2165fb8e0c1986906e37d3e1ef4e3f850e484ff75835548b8b67a15b648"
+  configmapReload:
+    enabled: false
+  persistence:
+    size: 1Gi
+  config:
+    route:
+      receiver: tickets
+      group_by: [alertname]
+      group_wait: 30s
+      repeat_interval: 4h
+      routes:
+        - matchers: [ 'severity="page"' ]
+          receiver: on-call
+    receivers:
+      - name: on-call
+        webhook_configs: [ { url: "http://alert-sink.monitoring/on-call", send_resolved: true } ]
+      - name: tickets
+        webhook_configs: [ { url: "http://alert-sink.monitoring/tickets", send_resolved: true } ]

@@ -1,0 +1,8 @@
+[Unit]
+Description=hello nightly report
+
+[Service]
+Type=oneshot
+User=hello
+LoadCredential=db-password:/etc/hello-report/db-password
+ExecStart=/usr/bin/python3 /opt/hello-report/report.py

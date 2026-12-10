@@ -1,0 +1,6 @@
+[Unit]
+Description=health check for hello
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/hello-check.sh

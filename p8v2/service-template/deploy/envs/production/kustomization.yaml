@@ -1,0 +1,6 @@
+# production: which build runs here. Starts on the platform's signed starter image; change the digest to ship your own.
+namespace: $REPO_NAME
+resources: [../../base]
+images:
+- name: localhost:5000/hello
+  digest: sha256:27fcb4bf358a45510220cfa6864ad19b15ba4cbad766fa170bc02dd23bc3bad6

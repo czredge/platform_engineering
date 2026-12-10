@@ -1,0 +1,11 @@
+# Who owns this service, and where to find things. The platform's catalog reads this file.
+name: reviews
+owner: shop
+lifecycle: production
+links:
+  url: https://reviews.lab.example
+  repo: http://git.lab.example:3000/platform/reviews
+  runbook: http://git.lab.example:3000/platform/reviews/src/branch/main/runbook.md
+  logs: '{k8s_namespace_name="reviews"}'
+slo: 99.5% of requests succeed (30 days)
+data: database "reviews" on the shop's Postgres; hourly backup; last restore drill in p7v8/drills.md

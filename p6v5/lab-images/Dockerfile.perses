@@ -1,0 +1,9 @@
+# Lab rebuild of the Perses image (dashboards) from the official release binaries and plugins.
+FROM lab/busybox:1.36
+COPY perses/perses perses/percli /bin/
+COPY perses/plugins-archive /etc/perses/plugins-archive
+RUN mkdir -p /perses && chown 65534:65534 /perses
+USER 65534
+EXPOSE 8080
+ENTRYPOINT ["/bin/perses"]
+CMD ["--config=/etc/perses/config/config.yaml", "--web.listen-address=:8080"]

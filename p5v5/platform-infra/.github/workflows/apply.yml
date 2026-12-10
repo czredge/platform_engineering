@@ -1,0 +1,19 @@
+# After merge to main: apply exactly what was reviewed, from one place.
+name: tofu-apply
+on:
+  push:
+    branches: [main]
+
+concurrency: tofu-state   # one apply at a time, even before the lock
+
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    environment: platform  # can require an approval
+    env:
+      AWS_ACCESS_KEY_ID: ${{ secrets.STATE_ACCESS_KEY }}
+      AWS_SECRET_ACCESS_KEY: ${{ secrets.STATE_SECRET_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: tofu init -input=false -no-color
+      - run: tofu apply -input=false -no-color -auto-approve -lock-timeout=5m

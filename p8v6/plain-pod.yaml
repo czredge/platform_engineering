@@ -1,0 +1,8 @@
+# An ordinary pod: no GPU, no toleration.
+apiVersion: v1
+kind: Pod
+metadata: { generateName: web-, namespace: models, labels: { app: gpu-demo } }
+spec:
+  restartPolicy: Never
+  containers:
+    - { name: web, image: localhost:5000/toolbox@sha256:aa8c3c7f4349b6bbcbf181cb653ca4ba208b28f243eb7b112536d8a8279e7db4, command: ["sleep", "600"], resources: { requests: { cpu: 10m, memory: 32Mi }, limits: { memory: 64Mi } } }

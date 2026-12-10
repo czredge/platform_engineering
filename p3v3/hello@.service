@@ -1,0 +1,13 @@
+[Unit]
+Description=hello lab web app on port %i
+After=network.target
+
+[Service]
+User=hello
+Environment=HELLO_PORT=%i
+ExecStart=/usr/bin/python3 /opt/hello/app.py
+Restart=on-failure
+RestartSec=2
+
+[Install]
+WantedBy=multi-user.target

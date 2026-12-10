@@ -1,0 +1,28 @@
+# Alerts for the orders pipeline, measured from the data, not from the job.
+serverFiles:
+  rules:
+    groups:
+    - name: data-pipelines
+      rules:
+      - alert: OrdersDataStale
+        expr: max(orders_data_age_seconds) > 40 * 60
+        for: 5m
+        labels: { severity: ticket, team: data }
+        annotations:
+          summary: 'Orders data is {{ $value | humanizeDuration }} old (normal: under 15 minutes)'
+          description: The pipeline runs every 15 minutes. Two runs have been missed or have failed. Check the CronJob and the last run's logs.
+          runbook_url: http://git.lab.example:3000/platform/runbooks/src/branch/main/orders-pipeline.md
+      - alert: OrdersPipelineFailing
+        expr: max(orders_pipeline_last_run_failed) == 1
+        for: 15m
+        labels: { severity: ticket, team: data }
+        annotations:
+          summary: The last orders pipeline run failed, and the next one hasn't fixed it
+          description: 'kubectl -n data get jobs; kubectl -n data logs job/<name>. The error is also in analytics.pipeline_runs.'
+          runbook_url: http://git.lab.example:3000/platform/runbooks/src/branch/main/orders-pipeline.md
+      - alert: OrdersPipelineExporterDown
+        expr: absent(orders_pipeline_exporter_up == 1)
+        for: 10m
+        labels: { severity: ticket, team: data }
+        annotations:
+          summary: Can't measure the orders pipeline (exporter down, or the analytics database unreachable)

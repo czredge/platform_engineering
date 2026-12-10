@@ -1,0 +1,55 @@
+# Tempo, single binary, storing traces on a volume for 3 days.
+apiVersion: v1
+kind: ConfigMap
+metadata: { name: tempo, namespace: monitoring }
+data:
+  config.yaml: |
+    server: { http_listen_port: 3200 }
+    distributor:
+      receivers:
+        otlp:
+          protocols:
+            http: { endpoint: 0.0.0.0:4318 }
+    storage:
+      trace:
+        backend: local
+        local: { path: /var/tempo/traces }
+        wal: { path: /var/tempo/wal }
+    compactor:
+      compaction: { block_retention: 72h }
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata: { name: tempo, namespace: monitoring }
+spec: { accessModes: [ReadWriteOnce], resources: { requests: { storage: 2Gi } } }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: tempo, namespace: monitoring }
+spec:
+  replicas: 1
+  strategy: { type: Recreate }
+  selector: { matchLabels: { app: tempo } }
+  template:
+    metadata: { labels: { app: tempo } }
+    spec:
+      securityContext: { fsGroup: 10001 }
+      containers:
+        - name: tempo
+          image: localhost:5000/tempo@sha256:a2c36fd23753e8b801393c8a2ecd9a860978988cf998850c35587d687e9c80a6   # 2.10.2
+          args: ["-config.file=/etc/tempo/config.yaml"]
+          ports: [ { name: http, containerPort: 3200 }, { name: otlp-http, containerPort: 4318 } ]
+          resources: { requests: { cpu: 100m, memory: 256Mi }, limits: { memory: 1Gi } }
+          volumeMounts:
+            - { name: config, mountPath: /etc/tempo }
+            - { name: data, mountPath: /var/tempo }
+      volumes:
+        - { name: config, configMap: { name: tempo } }
+        - { name: data, persistentVolumeClaim: { claimName: tempo } }
+---
+apiVersion: v1
+kind: Service
+metadata: { name: tempo, namespace: monitoring }
+spec:
+  selector: { app: tempo }
+  ports: [ { name: http, port: 3200 }, { name: otlp-http, port: 4318 } ]

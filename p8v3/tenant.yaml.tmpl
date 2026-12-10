@@ -1,0 +1,47 @@
+# A new service's tenant, from new-service.sh: everything the six tickets used to ask for, in one reviewed file.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: NAME
+  labels: { team: TEAM, golden-path: "true" }
+---
+apiVersion: v1
+kind: ResourceQuota
+metadata: { name: team-quota, namespace: NAME }
+spec:
+  hard: { pods: "10", requests.cpu: "1", requests.memory: 1Gi, limits.memory: 2Gi }   # size S; bigger is a one-line change in review
+---
+apiVersion: v1
+kind: LimitRange
+metadata: { name: defaults, namespace: NAME }
+spec:
+  limits:
+    - type: Container
+      defaultRequest: { cpu: 20m, memory: 32Mi }
+      default: { memory: 128Mi }
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata: { name: team-edit, namespace: NAME }
+subjects: [ { kind: Group, name: team-TEAM, apiGroup: rbac.authorization.k8s.io } ]
+roleRef: { kind: ClusterRole, name: edit, apiGroup: rbac.authorization.k8s.io }
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: { name: default-deny-from-other-namespaces, namespace: NAME }
+spec:
+  podSelector: {}
+  policyTypes: [Ingress]
+  ingress:   # same namespace, the gateway, and Prometheus; anything else is a reviewed exception
+    - from: [ { podSelector: {} } ]
+    - from: [ { namespaceSelector: { matchLabels: { kubernetes.io/metadata.name: kube-system } } } ]
+    - from: [ { namespaceSelector: { matchLabels: { kubernetes.io/metadata.name: monitoring } } } ]
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata: { name: NAME, namespace: argocd }
+spec:
+  project: default
+  source: { repoURL: http://192.0.2.2:3000/platform/NAME.git, targetRevision: main, path: deploy/envs/production }
+  destination: { server: https://kubernetes.default.svc, namespace: NAME }
+  syncPolicy: { automated: { prune: true, selfHeal: true } }

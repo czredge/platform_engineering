@@ -1,0 +1,29 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: models
+  labels: { app: models }
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app: models }
+  template:
+    metadata:
+      labels: { app: models }
+      annotations: { prometheus.io/scrape: "true", prometheus.io/port: "8000" }
+    spec:
+      containers:
+        - name: app
+          image: localhost:5000/model-server   # the digest is set per environment
+          env:
+            - { name: MODEL, value: lab-mimic }          # a scripted stand-in; see the README for real models
+            - { name: MODEL_LOAD_SECONDS, value: "45" }  # a real model loads gigabytes of weights first
+            - { name: SLOTS, value: "2" }                # requests generated at the same time
+          ports: [ { containerPort: 8000 } ]
+          startupProbe: { httpGet: { path: /health, port: 8000 }, periodSeconds: 5, failureThreshold: 36 }   # up to 3 minutes to load; liveness waits
+          readinessProbe: { httpGet: { path: /health, port: 8000 }, timeoutSeconds: 3 }
+          livenessProbe: { httpGet: { path: /health, port: 8000 } }
+          resources:
+            requests: { cpu: 250m, memory: 256Mi }
+            limits: { memory: 512Mi }
+          securityContext: { allowPrivilegeEscalation: false, runAsNonRoot: true }

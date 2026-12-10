@@ -1,0 +1,36 @@
+# Prometheus for the lab: one server, node metrics, no extras yet.
+# With registry access, delete the image: blocks to use the chart's official images (pin them by digest).
+server:
+  image:
+    repository: localhost:5000/prometheus        # lab rebuild of the official image
+    digest: sha256:85a09269bffcf64ea566430c0d54b03388a696714b69887f2084d17b2e9f0874   # v3.16.0
+  retention: 7d
+  persistentVolume:
+    size: 4Gi
+  resources:
+    requests: { cpu: 100m, memory: 256Mi }
+    limits: { memory: 1Gi }
+  extraFlags:
+    - web.enable-lifecycle
+  global:
+    scrape_interval: 15s
+    evaluation_interval: 15s
+
+configmapReload:
+  prometheus:
+    enabled: false            # lab: no reloader image; restart or POST /-/reload after config changes
+
+prometheus-node-exporter:
+  image:
+    registry: localhost:5000
+    repository: node-exporter
+    digest: sha256:b273ead2c020ca1f15aac2afd408f020906de275b9a744b36fe37f26d46b5239   # v1.13.1
+  kubeRBACProxy:
+    enabled: false
+
+alertmanager:
+  enabled: false              # added in the alerting lesson
+kube-state-metrics:
+  enabled: false
+prometheus-pushgateway:
+  enabled: false

@@ -1,0 +1,23 @@
+# Rerun the pipeline for past days. Safe because every step is idempotent.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: backfill-2026-11-20
+  namespace: data
+spec:
+  backoffLimit: 2
+  activeDeadlineSeconds: 1800
+  template:
+    spec:
+      restartPolicy: Never
+      containers:
+      - name: run
+        image: localhost:5000/orders-pipeline@sha256:c85e53e75ad04c659ab0007d91dc3a4f2d9e27a6f5e8f96668933a71706659d6   # 1.0
+        args: ["run.py", "2026-11-20", "2026-11-26"]
+        envFrom:
+        - secretRef: { name: pipeline-env }
+        env:
+        - { name: JOB_NAME, value: backfill }
+        resources:
+          requests: { cpu: 100m, memory: 256Mi }
+          limits: { memory: 1Gi }

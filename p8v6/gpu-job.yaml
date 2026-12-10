@@ -1,0 +1,16 @@
+# A pod that needs one GPU. On a real cluster the resource is nvidia.com/gpu (advertised by NVIDIA's device plugin);
+# here it's example.com/gpu, a stand-in advertised by hand, because the lab has no GPU.
+apiVersion: v1
+kind: Pod
+metadata: { generateName: train-, namespace: models, labels: { app: gpu-demo } }
+spec:
+  restartPolicy: Never
+  nodeSelector: { gpu.example.com/present: "true" }   # only nodes that have GPUs
+  tolerations: [ { key: gpu, operator: Exists, effect: NoSchedule } ]   # allowed onto GPU nodes
+  containers:
+    - name: work
+      image: localhost:5000/toolbox@sha256:aa8c3c7f4349b6bbcbf181cb653ca4ba208b28f243eb7b112536d8a8279e7db4
+      command: ["sleep", "600"]
+      resources:
+        limits: { example.com/gpu: 1, memory: 64Mi }   # whole GPUs only; the request defaults to the limit
+        requests: { cpu: 10m, memory: 32Mi }

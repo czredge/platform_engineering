@@ -1,0 +1,10 @@
+# Extend gitleaks' built-in rules with one for this team's naming convention.
+[extend]
+useDefault = true
+
+[[rules]]
+id = "team-password-variable"
+description = "A *_PASSWORD variable assigned a literal string"
+regex = '''(?i)[A-Z0-9_]*PASSWORD\s*=\s*["']([^"']{8,})["']'''
+secretGroup = 1
+keywords = ["password"]

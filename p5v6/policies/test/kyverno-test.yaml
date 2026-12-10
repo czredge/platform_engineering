@@ -1,0 +1,21 @@
+# Proves each policy blocks what it should, and allows what it should.
+# Run: kyverno test policies/test
+apiVersion: cli.kyverno.io/v1alpha1
+kind: Test
+metadata:
+  name: platform-policies
+policies:
+  - ../no-privileged.yaml
+  - ../require-digest.yaml
+  - ../require-team-label.yaml
+resources:
+  - resources.yaml
+results:
+  - { policy: no-privileged-containers, kind: Pod,        resources: [debug-root],  result: fail }
+  - { policy: no-privileged-containers, kind: Pod,        resources: [good-pod],    result: pass }
+  - { policy: require-image-digest,     kind: Pod,        resources: [debug-root],  result: fail }
+  - { policy: require-image-digest,     kind: Pod,        resources: [good-pod],    result: pass }
+  - { policy: require-image-digest,     kind: Deployment, resources: [quick-test],  result: fail }
+  - { policy: require-image-digest,     kind: Deployment, resources: [good-deploy], result: pass }
+  - { policy: require-team-label,       kind: Namespace,  resources: [unowned],     result: fail }
+  - { policy: require-team-label,       kind: Namespace,  resources: [owned],       result: pass }

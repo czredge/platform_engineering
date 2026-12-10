@@ -1,0 +1,52 @@
+# The trace collector: apps send every span here; it decides what to keep, then forwards to Tempo.
+apiVersion: v1
+kind: ConfigMap
+metadata: { name: trace-collector, namespace: monitoring }
+data:
+  config.yaml: |
+    receivers:
+      otlp:
+        protocols:
+          http: { endpoint: 0.0.0.0:4318 }
+    processors:
+      tail_sampling:              # decide per trace, after it has finished
+        decision_wait: 10s
+        policies:
+          - { name: errors, type: status_code, status_code: { status_codes: [ERROR] } }
+          - { name: slow, type: latency, latency: { threshold_ms: 250 } }
+          - { name: some-of-the-rest, type: probabilistic, probabilistic: { sampling_percentage: 20 } }
+      batch: {}
+    exporters:
+      otlphttp/tempo:
+        endpoint: http://tempo.monitoring:4318
+    service:
+      pipelines:
+        traces:
+          receivers: [otlp]
+          processors: [tail_sampling, batch]
+          exporters: [otlphttp/tempo]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: trace-collector, namespace: monitoring }
+spec:
+  replicas: 1
+  selector: { matchLabels: { app: trace-collector } }
+  template:
+    metadata: { labels: { app: trace-collector } }
+    spec:
+      containers:
+        - name: otelcol
+          image: localhost:5000/otelcol-contrib@sha256:5ae153846ee0e0e3a6ec408cf42593f703a24c66fdb07391dbbc679eba451c5b   # 0.149.0
+          args: ["--config=/etc/otelcol/config.yaml"]
+          ports: [ { name: otlp-http, containerPort: 4318 } ]
+          resources: { requests: { cpu: 50m, memory: 128Mi }, limits: { memory: 512Mi } }
+          volumeMounts: [ { name: config, mountPath: /etc/otelcol } ]
+      volumes: [ { name: config, configMap: { name: trace-collector } } ]
+---
+apiVersion: v1
+kind: Service
+metadata: { name: otel-collector, namespace: monitoring }
+spec:
+  selector: { app: trace-collector }
+  ports: [ { name: otlp-http, port: 4318 } ]

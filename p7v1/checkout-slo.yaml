@@ -1,0 +1,39 @@
+# SLO: 99.5% of checkouts succeed (anything but a 5xx), measured over 30 days.
+# Error budget: 0.5% of checkouts. Burn rate 1 = spending exactly the budget in 30 days.
+groups:
+  - name: checkout-slo-recordings
+    rules:
+      - record: shop:checkout_errors:ratio_rate5m
+        expr: |
+          sum(rate(http_requests_total{namespace="shop",service="shop",route="/checkout",status=~"5.."}[5m]) or vector(0))
+            / sum(rate(http_requests_total{namespace="shop",service="shop",route="/checkout"}[5m]))
+      - record: shop:checkout_errors:ratio_rate30m
+        expr: |
+          sum(rate(http_requests_total{namespace="shop",service="shop",route="/checkout",status=~"5.."}[30m]) or vector(0))
+            / sum(rate(http_requests_total{namespace="shop",service="shop",route="/checkout"}[30m]))
+      - record: shop:checkout_errors:ratio_rate1h
+        expr: |
+          sum(rate(http_requests_total{namespace="shop",service="shop",route="/checkout",status=~"5.."}[1h]) or vector(0))
+            / sum(rate(http_requests_total{namespace="shop",service="shop",route="/checkout"}[1h]))
+      - record: shop:checkout_errors:ratio_rate6h
+        expr: |
+          sum(rate(http_requests_total{namespace="shop",service="shop",route="/checkout",status=~"5.."}[6h]) or vector(0))
+            / sum(rate(http_requests_total{namespace="shop",service="shop",route="/checkout"}[6h]))
+  - name: checkout-slo-alerts
+    rules:
+      - alert: CheckoutErrorBudgetFastBurn     # 2% of the 30-day budget gone in 1 hour
+        expr: shop:checkout_errors:ratio_rate1h > (14.4 * 0.005) and shop:checkout_errors:ratio_rate5m > (14.4 * 0.005)
+        for: 2m
+        labels: { severity: page, team: shop, slo: checkout-availability }
+        annotations:
+          summary: "Checkout is burning its error budget more than 14x too fast"
+          description: "At this rate the whole 30-day budget is gone in about 2 days."
+          runbook_url: "http://git.lab.example:3000/platform/runbooks/src/branch/main/checkout-errors.md"
+      - alert: CheckoutErrorBudgetSlowBurn     # 5% of the budget gone in 6 hours
+        expr: shop:checkout_errors:ratio_rate6h > (6 * 0.005) and shop:checkout_errors:ratio_rate30m > (6 * 0.005)
+        for: 15m
+        labels: { severity: ticket, team: shop, slo: checkout-availability }
+        annotations:
+          summary: "Checkout is burning its error budget 6x too fast"
+          description: "Not urgent tonight, but the budget runs out in about 5 days at this rate."
+          runbook_url: "http://git.lab.example:3000/platform/runbooks/src/branch/main/checkout-errors.md"

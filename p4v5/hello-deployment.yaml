@@ -1,0 +1,35 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: hello
+  labels:
+    app: hello
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app: hello
+  template:
+    metadata:
+      labels:
+        app: hello
+    spec:
+      containers:
+        - name: hello
+          image: localhost:5000/hello:1.1
+          ports:
+            - containerPort: 8080
+          envFrom:
+            - configMapRef:
+                name: hello-config
+          env:
+            - name: SECRET_FILE
+              value: /etc/hello/secret/db-password
+          volumeMounts:
+            - name: db-secret
+              mountPath: /etc/hello/secret
+              readOnly: true
+      volumes:
+        - name: db-secret
+          secret:
+            secretName: hello-db

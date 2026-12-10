@@ -1,0 +1,56 @@
+# Perses: dashboards for Prometheus, Loki and Tempo, defined as code.
+apiVersion: v1
+kind: ConfigMap
+metadata: { name: perses, namespace: monitoring }
+data:
+  config.yaml: |
+    database:
+      file: { folder: /perses/data, extension: json }
+    plugin:
+      archive_path: /etc/perses/plugins-archive
+      path: /perses/plugins
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata: { name: perses, namespace: monitoring }
+spec: { accessModes: [ReadWriteOnce], resources: { requests: { storage: 1Gi } } }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: perses, namespace: monitoring }
+spec:
+  replicas: 1
+  strategy: { type: Recreate }
+  selector: { matchLabels: { app: perses } }
+  template:
+    metadata: { labels: { app: perses } }
+    spec:
+      securityContext: { fsGroup: 65534 }
+      containers:
+        - name: perses
+          image: localhost:5000/perses@sha256:92d5538850c79f08e883d8815dbfca64c8dedf169b4f0edf3af52343315a8456   # 0.55.1
+          ports: [ { name: http, containerPort: 8080 } ]
+          readinessProbe: { httpGet: { path: /api/v1/health, port: 8080 } }
+          resources: { requests: { cpu: 50m, memory: 128Mi }, limits: { memory: 512Mi } }
+          volumeMounts:
+            - { name: config, mountPath: /etc/perses/config }
+            - { name: data, mountPath: /perses }
+      volumes:
+        - { name: config, configMap: { name: perses } }
+        - { name: data, persistentVolumeClaim: { claimName: perses } }
+---
+apiVersion: v1
+kind: Service
+metadata: { name: perses, namespace: monitoring }
+spec:
+  selector: { app: perses }
+  ports: [ { name: http, port: 80, targetPort: 8080 } ]
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata: { name: perses, namespace: monitoring }
+spec:
+  parentRefs: [ { name: lab-gateway, namespace: default, sectionName: websecure } ]
+  hostnames: ["dashboards.lab.example"]
+  rules:
+    - backendRefs: [ { name: perses, port: 80 } ]

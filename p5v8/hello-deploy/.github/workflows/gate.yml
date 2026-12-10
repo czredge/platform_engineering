@@ -1,0 +1,10 @@
+# Every pull request: render each environment, check signatures and admission policies.
+name: gate
+on: pull_request
+
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: ci/gate.sh

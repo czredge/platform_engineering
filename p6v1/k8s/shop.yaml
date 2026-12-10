@@ -1,0 +1,110 @@
+# The shop: storefront API + payments + PostgreSQL, in its own namespace.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: shop
+  labels: { team: shop }
+---
+apiVersion: v1
+kind: Secret
+metadata: { name: shop-db, namespace: shop }
+stringData:
+  password: CHANGE-ME
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata: { name: postgres, namespace: shop }
+spec:
+  serviceName: postgres
+  selector: { matchLabels: { app: postgres } }
+  template:
+    metadata: { labels: { app: postgres } }
+    spec:
+      containers:
+        - name: postgres
+          image: localhost:5000/postgres@sha256:6d2a552d849980c6c5618f88297b8754e888ced57a8e44a4973c7da8985a280b
+          env:
+            - { name: POSTGRES_PASSWORD_FILE, value: /etc/pg/password }
+            - { name: PGDATA, value: /var/lib/postgresql/data/pgdata }
+          ports: [ { containerPort: 5432 } ]
+          resources: { requests: { cpu: 100m, memory: 128Mi }, limits: { memory: 512Mi } }
+          volumeMounts:
+            - { name: data, mountPath: /var/lib/postgresql/data }
+            - { name: pw, mountPath: /etc/pg, readOnly: true }
+      volumes:
+        - name: pw
+          secret: { secretName: shop-db }
+  volumeClaimTemplates:
+    - metadata: { name: data }
+      spec: { accessModes: [ReadWriteOnce], resources: { requests: { storage: 1Gi } } }
+---
+apiVersion: v1
+kind: Service
+metadata: { name: postgres, namespace: shop }
+spec:
+  selector: { app: postgres }
+  ports: [ { port: 5432 } ]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: payments, namespace: shop }
+spec:
+  replicas: 2
+  selector: { matchLabels: { app: payments } }
+  template:
+    metadata: { labels: { app: payments } }
+    spec:
+      containers:
+        - name: payments
+          image: localhost:5000/shop@sha256:6b2fa3b685168abb196e80895da6133ad912435d98854ad4c4076aa1201c6721
+          command: ["/venv/bin/python", "payments.py"]
+          env:
+            - { name: SERVICE_NAME, value: payments }
+          ports: [ { name: http, containerPort: 8080 } ]
+          readinessProbe: { httpGet: { path: /healthz, port: 8080 } }
+          resources: { requests: { cpu: 50m, memory: 64Mi }, limits: { memory: 256Mi } }
+---
+apiVersion: v1
+kind: Service
+metadata: { name: payments, namespace: shop, labels: { app: payments } }
+spec:
+  selector: { app: payments }
+  ports: [ { name: http, port: 80, targetPort: 8080 } ]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: shop, namespace: shop }
+spec:
+  replicas: 2
+  selector: { matchLabels: { app: shop } }
+  template:
+    metadata: { labels: { app: shop } }
+    spec:
+      containers:
+        - name: shop
+          image: localhost:5000/shop@sha256:6b2fa3b685168abb196e80895da6133ad912435d98854ad4c4076aa1201c6721
+          env:
+            - { name: SERVICE_NAME, value: shop }
+            - { name: PAYMENTS_URL, value: "http://payments" }
+            - name: DB_PASSWORD
+              valueFrom: { secretKeyRef: { name: shop-db, key: password } }
+            - { name: DATABASE_URL, value: "postgresql://postgres:$(DB_PASSWORD)@postgres:5432/postgres" }
+          ports: [ { name: http, containerPort: 8080 } ]
+          readinessProbe: { httpGet: { path: /healthz, port: 8080 } }
+          resources: { requests: { cpu: 50m, memory: 64Mi }, limits: { memory: 256Mi } }
+---
+apiVersion: v1
+kind: Service
+metadata: { name: shop, namespace: shop, labels: { app: shop } }
+spec:
+  selector: { app: shop }
+  ports: [ { name: http, port: 80, targetPort: 8080 } ]
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata: { name: shop, namespace: shop }
+spec:
+  parentRefs: [ { name: lab-gateway, namespace: default, sectionName: websecure } ]
+  hostnames: ["shop.lab.example"]
+  rules:
+    - backendRefs: [ { name: shop, port: 80 } ]

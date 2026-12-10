@@ -1,0 +1,6 @@
+replicaCount: 3
+greeting: "production"
+autoscaling:
+  enabled: true
+  minReplicas: 3
+  maxReplicas: 6

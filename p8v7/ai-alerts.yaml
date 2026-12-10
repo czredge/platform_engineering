@@ -1,0 +1,10 @@
+# Added to the Prometheus chart values (alerting_rules.yml groups). Helm replaces lists: upgrade with every values file.
+- name: ai-serving
+  rules:
+  - alert: ModelRequestsQueueing     # people wait for a free slot before the model even starts
+    expr: histogram_quantile(0.95, sum by (le) (rate(model_queue_seconds_bucket{namespace="models"}[5m]))) > 2
+    for: 2m
+    labels: { severity: ticket, team: ml }
+    annotations:
+      summary: '95% of model requests waited up to {{ $value | humanizeDuration }} for a free slot'
+      runbook_url: http://git.lab.example:3000/platform/models/src/branch/main/runbook.md

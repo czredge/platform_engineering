@@ -1,0 +1,26 @@
+# The alerts we started with: five causes, none of them a symptom a customer feels.
+serverFiles:
+  alerting_rules.yml:
+    groups:
+      - name: shop-noisy
+        rules:
+          - alert: ShopHighCPU
+            expr: sum by (pod) (rate(container_cpu_usage_seconds_total{namespace="shop",container!=""}[2m])) > 0.02
+            labels: { severity: page }
+            annotations: { summary: "{{ $labels.pod }} is using more than 0.02 cores" }
+          - alert: ShopHighMemory
+            expr: max by (pod) (container_memory_working_set_bytes{namespace="shop",container!=""} / (container_spec_memory_limit_bytes{namespace="shop",container!=""} > 0)) > 0.15
+            labels: { severity: page }
+            annotations: { summary: "{{ $labels.pod }} memory above 15% of its limit" }
+          - alert: ShopAny5xx
+            expr: sum(rate(http_requests_total{namespace="shop",status=~"5.."}[2m])) > 0
+            labels: { severity: page }
+            annotations: { summary: "the shop returned a 5xx" }
+          - alert: PaymentsDeclines
+            expr: sum(rate(http_requests_total{namespace="shop",service="payments",status="402"}[2m])) > 0
+            labels: { severity: page }
+            annotations: { summary: "payments declined a card" }
+          - alert: ShopPodRestarted
+            expr: changes(process_start_time_seconds{namespace="shop"}[30m]) > 0
+            labels: { severity: page }
+            annotations: { summary: "{{ $labels.pod }} restarted in the last 30 minutes" }

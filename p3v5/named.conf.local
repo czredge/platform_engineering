@@ -1,0 +1,4 @@
+zone "lab.example" {
+    type primary;
+    file "/etc/bind/db.lab.example";
+};

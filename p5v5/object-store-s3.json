@@ -1,0 +1,14 @@
+{
+  "identities": [
+    {
+      "name": "lab-admin",
+      "credentials": [ { "accessKey": "LABADMINKEY", "secretKey": "CHANGE-ME" } ],
+      "actions": ["Admin", "Read", "Write", "List", "Tagging"]
+    },
+    {
+      "name": "tofu-state",
+      "credentials": [ { "accessKey": "TOFUSTATEKEY", "secretKey": "CHANGE-ME" } ],
+      "actions": ["Read:tofu-state", "Write:tofu-state", "List:tofu-state"]
+    }
+  ]
+}

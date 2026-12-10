@@ -1,0 +1,30 @@
+# Only run images from our registry that were signed by our pipeline's key.
+apiVersion: policies.kyverno.io/v1
+kind: ImageValidatingPolicy
+metadata:
+  name: only-signed-images
+spec:
+  validationActions: [Deny]
+  matchConstraints:
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: ["v1"]
+        operations: ["CREATE", "UPDATE"]
+        resources: ["pods"]
+  matchImageReferences:
+    - glob: "localhost:5000/*"     # your registry
+  attestors:
+    - name: pipeline
+      cosign:
+        key:
+          data: |
+            -----BEGIN PUBLIC KEY-----
+            (paste your cosign.pub here)
+            -----END PUBLIC KEY-----
+        ctlog:
+          insecureIgnoreTlog: true   # lab: no transparency log reachable
+          insecureIgnoreSCT: true
+  validations:
+    - expression: >-
+        images.containers.map(image, verifyImageSignatures(image, [attestors.pipeline])).all(e, e > 0)
+      message: "image is not signed by the pipeline's key"

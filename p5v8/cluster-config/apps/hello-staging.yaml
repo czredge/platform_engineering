@@ -1,0 +1,23 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: hello-staging
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: http://192.0.2.2:3000/platform/hello-deploy.git
+    targetRevision: main
+    path: envs/staging
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: staging
+  syncPolicy:
+    automated:
+      prune: true          # delete what was removed from Git
+      selfHeal: true       # undo changes made outside Git
+    syncOptions:
+      - CreateNamespace=true
+    managedNamespaceMetadata:   # the namespace policy needs an owner
+      labels:
+        team: web

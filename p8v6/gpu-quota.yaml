@@ -1,0 +1,6 @@
+# GPUs are the most expensive thing in the cluster: give each team a budget of them.
+apiVersion: v1
+kind: ResourceQuota
+metadata: { name: gpu-quota, namespace: models }
+spec:
+  hard: { requests.example.com/gpu: "1" }   # on a real cluster: requests.nvidia.com/gpu

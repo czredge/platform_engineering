@@ -1,0 +1,18 @@
+{
+  "identities": [
+    {
+      "name": "hello-app",
+      "credentials": [
+        { "accessKey": "LABACCESSKEY", "secretKey": "lab-secret-change-me" }
+      ],
+      "actions": ["Read:uploads", "Write:uploads", "List:uploads"]
+    },
+    {
+      "name": "lab-admin",
+      "credentials": [
+        { "accessKey": "LABADMINKEY", "secretKey": "lab-admin-secret-change-me" }
+      ],
+      "actions": ["Admin", "Read", "Write", "List"]
+    }
+  ]
+}

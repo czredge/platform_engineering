@@ -1,0 +1,10 @@
+# A model server on a real GPU node (NVIDIA): the device plugin advertises nvidia.com/gpu, the runtime class gives the container the driver.
+      runtimeClassName: nvidia
+      nodeSelector: { nvidia.com/gpu.present: "true" }
+      tolerations: [ { key: nvidia.com/gpu, operator: Exists, effect: NoSchedule } ]
+      containers:
+        - name: app
+          image: ghcr.io/ggml-org/llama.cpp:server-cuda      # pin by digest and sign, like any image
+          args: ["-m", "/models/model.gguf", "--n-gpu-layers", "999", "--port", "8000", "--parallel", "4"]
+          resources:
+            limits: { nvidia.com/gpu: 1, memory: 8Gi }        # one whole GPU; sharing needs time-slicing or MIG

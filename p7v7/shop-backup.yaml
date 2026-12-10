@@ -1,0 +1,31 @@
+# The shop's hourly backup, run by Kubernetes instead of by hand. Credentials come from the shop-backup-restic Secret, created from dr.env (never committed).
+apiVersion: batch/v1
+kind: CronJob
+metadata: { name: shop-backup, namespace: shop }
+spec:
+  schedule: "7 * * * *"            # hourly, as the DR plan promises; not on the hour, when everything else runs
+  timeZone: Etc/UTC
+  concurrencyPolicy: Forbid        # never two backups at once
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 1
+      activeDeadlineSeconds: 900   # a stuck backup fails (and alerts) instead of hanging forever
+      template:
+        spec:
+          restartPolicy: Never
+          containers:
+            - name: backup
+              image: localhost:5000/shop-backup@sha256:f6eb18d924adef164202a1d18fec7199d93075b85b3a2cf2af85702076090ca9
+              envFrom: [ { secretRef: { name: shop-backup-restic } } ]
+              env:
+                - { name: RESTIC_PASSWORD_FILE, value: /etc/restic/password }
+                - { name: RESTIC_CACHE_DIR, value: /tmp/restic-cache }
+                - name: PGPASSWORD
+                  valueFrom: { secretKeyRef: { name: shop-db, key: password } }
+              volumeMounts: [ { name: restic, mountPath: /etc/restic, readOnly: true } ]
+              resources: { requests: { cpu: 100m, memory: 128Mi }, limits: { memory: 512Mi } }
+          volumes:
+            - name: restic
+              secret: { secretName: shop-backup-restic, items: [ { key: password, path: password } ] }

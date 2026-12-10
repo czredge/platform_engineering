@@ -1,0 +1,6 @@
+#!/bin/sh
+# inc <role> "<note>": add a line to the incident timeline (UTC), and show it.   inc show: print the timeline
+LOG=${INC_LOG:-timeline.md}
+[ "$1" = show ] && { cat "$LOG"; exit; }
+[ -f "$LOG" ] || printf '| time (UTC) | who | what |\n|---|---|---|\n' > "$LOG"
+line="| $(date -u +%H:%M:%S) | $1 | $2 |"; echo "$line" >> "$LOG"; echo "$line"

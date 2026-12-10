@@ -1,0 +1,9 @@
+# The tempting way: DON'T do this. Any local user can read it with "systemctl show".
+[Unit]
+Description=hello nightly report (password in the environment)
+
+[Service]
+Type=oneshot
+User=hello
+Environment=DB_PASSWORD_FILE=/dev/null DB_PASSWORD=LAB-ONLY-k8Zq3vT9wPx2mR7nQ4
+ExecStart=/usr/bin/python3 -c "import os; print('env password length', len(os.environ['DB_PASSWORD']))"

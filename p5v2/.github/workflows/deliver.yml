@@ -1,0 +1,35 @@
+name: deliver
+on:
+  push:
+    branches: [main]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    outputs:
+      digest: ${{ steps.push.outputs.digest }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build and push once, tagged with the commit
+        id: push
+        run: |
+          IMAGE=registry.example.com/hello:${GITHUB_SHA::7}
+          docker build --build-arg VERSION=${GITHUB_SHA::7} -t $IMAGE .
+          docker push $IMAGE
+          echo "digest=$(docker inspect --format '{{index .RepoDigests 0}}' $IMAGE | cut -d@ -f2)" >> "$GITHUB_OUTPUT"
+
+  deploy-dev:
+    needs: build
+    runs-on: ubuntu-latest
+    environment: dev
+    steps:
+      - uses: actions/checkout@v4
+      - run: helm upgrade --install hello-dev ./hello-chart -n dev -f hello-chart/values-dev.yaml --set image.digest=${{ needs.build.outputs.digest }} --wait
+
+  deploy-prod:
+    needs: [build, deploy-dev]
+    runs-on: ubuntu-latest
+    environment: production      # required reviewers on this environment = the manual approval
+    steps:
+      - uses: actions/checkout@v4
+      - run: helm upgrade --install hello-prod ./hello-chart -n prod -f hello-chart/values-prod.yaml --set image.digest=${{ needs.build.outputs.digest }} --wait

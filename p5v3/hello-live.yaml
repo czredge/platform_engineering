@@ -1,0 +1,10 @@
+# Blue-green: one Service; switch its selector between two full deployments.
+apiVersion: v1
+kind: Service
+metadata:
+  name: hello-live
+spec:
+  selector: { app: hello, track: stable }    # "blue"
+  ports:
+    - port: 80
+      targetPort: 8080

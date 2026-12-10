@@ -1,0 +1,31 @@
+# The two symptom alerts (source: alerts/shop-rules.yaml, tested with promtool).
+serverFiles:
+  alerting_rules.yml:
+    groups:
+    - name: shop-symptoms
+      rules:
+      - alert: CheckoutErrorsHigh
+        expr: "sum(rate(http_requests_total{namespace=\"shop\",service=\"shop\",route=\"/checkout\",status=~\"5..\"}[5m]))\n  / sum(rate(http_requests_total{namespace=\"shop\",service=\"shop\",route=\"\
+          /checkout\"}[5m])) > 0.02\n"
+        for: 5m
+        labels:
+          severity: page
+          team: shop
+        annotations:
+          summary: More than 2% of checkouts are failing ({{ $value | humanizePercentage }})
+          description: Customers can't pay. Check the payments service and the database first.
+          runbook_url: http://git.lab.example:3000/platform/runbooks/src/branch/main/checkout-errors.md
+          dashboard: https://dashboards.lab.example/projects/shop/dashboards/shop-health
+      - alert: CheckoutSlow
+        expr: 'histogram_quantile(0.95, sum by (le) (rate(http_request_duration_seconds_bucket{namespace="shop",service="shop",route="/checkout"}[5m]))) > 0.25
+
+          '
+        for: 10m
+        labels:
+          severity: page
+          team: shop
+        annotations:
+          summary: 'Checkout p95 is {{ $value | humanizeDuration }} (normal: under 250 ms)'
+          description: Customers wait too long to pay. Open a slow trace to find the slow step.
+          runbook_url: http://git.lab.example:3000/platform/runbooks/src/branch/main/checkout-slow.md
+          dashboard: https://dashboards.lab.example/projects/shop/dashboards/shop-health

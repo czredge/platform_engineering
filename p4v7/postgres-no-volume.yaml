@@ -1,0 +1,24 @@
+# The first try: a database with nowhere to keep its data. Don't do this.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: pg-temp
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app: pg-temp }
+  template:
+    metadata:
+      labels: { app: pg-temp }
+    spec:
+      containers:
+        - name: postgres
+          image: postgres:18
+          env:
+            - name: POSTGRES_PASSWORD_FILE
+              value: /etc/pg/password
+          volumeMounts:
+            - { name: pg-secret, mountPath: /etc/pg, readOnly: true }
+      volumes:
+        - name: pg-secret
+          secret: { secretName: pg-secret }

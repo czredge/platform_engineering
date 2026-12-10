@@ -1,0 +1,23 @@
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: lab-sites
+spec:
+  tls:
+    - hosts: [hello.lab.example, api.lab.example]
+      secretName: lab-tls
+  rules:
+    - host: hello.lab.example
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service: { name: hello, port: { number: 80 } }
+    - host: api.lab.example
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service: { name: api, port: { number: 80 } }

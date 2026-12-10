@@ -1,0 +1,7 @@
+[profile lab-admin]
+region = us-east-1
+endpoint_url = http://127.0.0.1:8333
+
+[profile hello-app]
+region = us-east-1
+endpoint_url = http://127.0.0.1:8333

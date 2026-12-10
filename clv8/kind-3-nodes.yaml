@@ -1,0 +1,16 @@
+# A three-node practice cluster: one control plane, two workers.
+#   kind create cluster --name day2 --config kind-3-nodes.yaml
+# Nodes: day2-control-plane, day2-worker, day2-worker2.
+# Port 30880 on the lab VM reaches the web service (a NodePort) through the control-plane node,
+# which is never drained, so the probe keeps a path in while you drain a worker.
+kind: Cluster
+apiVersion: kind.x-k8s.io/v1alpha4
+nodes:
+  - role: control-plane
+    extraPortMappings:
+      - containerPort: 30880
+        hostPort: 30880
+        listenAddress: "127.0.0.1"
+        protocol: TCP
+  - role: worker
+  - role: worker

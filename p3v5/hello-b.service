@@ -1,0 +1,12 @@
+[Unit]
+Description=hello server-b on 192.0.2.20
+After=network.target
+
+[Service]
+User=hello
+Environment=HELLO_ADDR=192.0.2.20 HELLO_PORT=8000 HELLO_NAME=server-b
+ExecStart=/usr/bin/python3 /opt/hello/app.py
+Restart=on-failure
+
+[Install]
+WantedBy=multi-user.target

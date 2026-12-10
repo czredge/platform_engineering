@@ -1,0 +1,21 @@
+rule_files: [ checkout-slo.yaml ]
+evaluation_interval: 1m
+tests:
+  - name: 1% failures never page; 30% failures page about 12 minutes after they start
+    interval: 1m
+    input_series:
+      - series: 'http_requests_total{namespace="shop",service="shop",route="/checkout",status="200"}'
+        values: '0+100x120'
+      - series: 'http_requests_total{namespace="shop",service="shop",route="/checkout",status="500"}'
+        values: '0+1x59 59+43x60'          # 1% for an hour, then 30%
+    alert_rule_test:
+      - { eval_time: 59m, alertname: CheckoutErrorBudgetFastBurn, exp_alerts: [] }    # 1%: inside the budget
+      - { eval_time: 70m, alertname: CheckoutErrorBudgetFastBurn, exp_alerts: [] }    # the 5m window burns fast; the 1h window not yet
+      - eval_time: 75m
+        alertname: CheckoutErrorBudgetFastBurn
+        exp_alerts:
+          - exp_labels: { severity: page, team: shop, slo: checkout-availability }
+            exp_annotations:
+              summary: "Checkout is burning its error budget more than 14x too fast"
+              description: "At this rate the whole 30-day budget is gone in about 2 days."
+              runbook_url: "http://git.lab.example:3000/platform/runbooks/src/branch/main/checkout-errors.md"

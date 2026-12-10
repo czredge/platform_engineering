@@ -1,0 +1,41 @@
+# A stand-in for a pager or chat channel: logs every notification Alertmanager sends.
+apiVersion: v1
+kind: ConfigMap
+metadata: { name: alert-sink, namespace: monitoring }
+data:
+  sink.py: |
+    import json, time
+    from http.server import BaseHTTPRequestHandler, HTTPServer
+    class H(BaseHTTPRequestHandler):
+        def do_POST(self):
+            body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+            for a in body["alerts"]:
+                print(json.dumps({"time": time.strftime("%H:%M:%S"), "receiver": body["receiver"], "status": a["status"],
+                                  "alert": a["labels"].get("alertname"), "severity": a["labels"].get("severity"),
+                                  "summary": a["annotations"].get("summary", ""), "runbook": a["annotations"].get("runbook_url", "")}), flush=True)
+            self.send_response(200); self.end_headers()
+        def log_message(self, *a): pass
+    HTTPServer(("", 8080), H).serve_forever()
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: alert-sink, namespace: monitoring }
+spec:
+  selector: { matchLabels: { app: alert-sink } }
+  template:
+    metadata: { labels: { app: alert-sink } }
+    spec:
+      containers:
+        - name: sink
+          image: localhost:5000/shop@sha256:5c5d78cc9c86d7a5a95624280c556686d89bf6c5f591e5ac9012886646ddc41e   # reuses the shop image's Python
+          command: ["/venv/bin/python", "-u", "/sink/sink.py"]
+          resources: { requests: { cpu: 10m, memory: 32Mi }, limits: { memory: 64Mi } }
+          volumeMounts: [ { name: code, mountPath: /sink } ]
+      volumes: [ { name: code, configMap: { name: alert-sink } } ]
+---
+apiVersion: v1
+kind: Service
+metadata: { name: alert-sink, namespace: monitoring }
+spec:
+  selector: { app: alert-sink }
+  ports: [ { port: 80, targetPort: 8080 } ]

@@ -1,0 +1,32 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: hello-stable
+spec:
+  replicas: 2
+  selector:
+    matchLabels: { app: hello, track: stable }
+  template:
+    metadata:
+      labels: { app: hello, track: stable }
+    spec:
+      containers:
+        - name: hello
+          image: localhost:5000/hello:1.2
+          env:
+            - { name: GREETING, value: "stable" }
+          readinessProbe:
+            httpGet: { path: /ready, port: 8080 }
+          resources:
+            requests: { cpu: 20m, memory: 16Mi }
+            limits: { memory: 64Mi }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: hello-stable
+spec:
+  selector: { app: hello, track: stable }
+  ports:
+    - port: 80
+      targetPort: 8080

@@ -1,0 +1,32 @@
+name: ci
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Vet and test
+        run: |
+          go vet ./...
+          go test ./...
+
+  scan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Lint the Dockerfile
+        run: hadolint Dockerfile
+      - name: Look for secrets
+        run: gitleaks dir --no-banner .
+
+  build:
+    needs: [test, scan]          # only build what passed
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build the image
+        run: docker build --build-arg VERSION=${GITHUB_SHA::7} -t hello:${GITHUB_SHA::7} .

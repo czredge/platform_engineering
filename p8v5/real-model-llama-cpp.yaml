@@ -1,0 +1,17 @@
+# The same Deployment with a real model: the llama.cpp server and a GGUF file from huggingface.co on a volume.
+# Put the .gguf file on the PVC first (for example with a one-off Job that downloads it). Size memory to the file plus the context.
+      containers:
+        - name: app
+          image: ghcr.io/ggml-org/llama.cpp:server        # pin it by digest, and sign it, like any other image
+          args: ["-m", "/models/model.gguf", "--host", "0.0.0.0", "--port", "8000", "--parallel", "2", "--ctx-size", "8192", "--metrics"]
+          ports: [ { containerPort: 8000 } ]
+          startupProbe: { httpGet: { path: /health, port: 8000 }, periodSeconds: 5, failureThreshold: 60 }
+          readinessProbe: { httpGet: { path: /health, port: 8000 } }
+          livenessProbe: { httpGet: { path: /health, port: 8000 } }
+          resources:
+            requests: { cpu: "4", memory: 6Gi }   # a small (7-8B) model, 4-bit: about 5 GB of weights
+            limits: { memory: 8Gi }
+          volumeMounts: [ { name: models, mountPath: /models, readOnly: true } ]
+      volumes:
+        - name: models
+          persistentVolumeClaim: { claimName: models }

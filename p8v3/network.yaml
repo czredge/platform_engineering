@@ -1,0 +1,21 @@
+# Who may talk to the shop's pods. Without this, any pod in any namespace can reach the database.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: { name: default-deny-from-other-namespaces, namespace: shop }
+spec:
+  podSelector: {}                       # every pod in shop
+  policyTypes: [Ingress]
+  ingress:
+    - from: [ { podSelector: {} } ]     # pods in shop itself
+    - from: [ { namespaceSelector: { matchLabels: { kubernetes.io/metadata.name: kube-system } } } ]   # the gateway (Traefik)
+    - from: [ { namespaceSelector: { matchLabels: { kubernetes.io/metadata.name: monitoring } } } ]    # Prometheus scrapes
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: { name: postgres-from-data-team, namespace: shop }
+spec:
+  podSelector: { matchLabels: { app: postgres } }
+  policyTypes: [Ingress]
+  ingress:
+    - from: [ { namespaceSelector: { matchLabels: { kubernetes.io/metadata.name: data } } } ]          # the orders pipeline reads analytics
+      ports: [ { port: 5432 } ]

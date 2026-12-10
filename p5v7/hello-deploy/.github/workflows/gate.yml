@@ -1,0 +1,15 @@
+# On every pull request to the deployment repo: every image must be signed by the pipeline.
+name: signed-images-gate
+on: pull_request
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install the Kyverno CLI
+        run: |
+          curl -sSL https://github.com/kyverno/kyverno/releases/download/v1.20.0/kyverno-cli_v1.20.0_linux_x86_64.tar.gz | tar xz kyverno
+          sudo mv kyverno /usr/local/bin/
+      - name: Only signed images
+        run: kyverno apply policies/only-signed-images.yaml --resource apps/hello/deployment.yaml

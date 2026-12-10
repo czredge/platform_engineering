@@ -1,0 +1,19 @@
+kind: Project
+metadata:
+  name: shop
+spec:
+  display:
+    name: Shop
+---
+kind: GlobalDatasource
+metadata:
+  name: prometheus
+spec:
+  default: true
+  plugin:
+    kind: PrometheusDatasource
+    spec:
+      proxy:
+        kind: HTTPProxy
+        spec:
+          url: http://prometheus-server.monitoring

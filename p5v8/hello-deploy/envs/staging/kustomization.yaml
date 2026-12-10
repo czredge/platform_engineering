@@ -1,0 +1,11 @@
+# staging: which build runs here. Promotion = copying the digest from staging to production in a pull request.
+resources:
+- ../../base
+images:
+- digest: sha256:27fcb4bf358a45510220cfa6864ad19b15ba4cbad766fa170bc02dd23bc3bad6
+  name: localhost:5000/hello
+replicas:
+- count: 2
+  name: hello
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization

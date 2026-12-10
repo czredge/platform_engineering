@@ -1,0 +1,9 @@
+# Who owns this service, and where to find things. The platform's catalog reads this file.
+name: $REPO_NAME
+owner: TEAM
+lifecycle: experimental
+links:
+  url: https://$REPO_NAME.lab.example
+  repo: http://git.lab.example:3000/platform/$REPO_NAME
+  runbook: http://git.lab.example:3000/platform/$REPO_NAME/src/branch/main/runbook.md
+  logs: '{k8s_namespace_name="$REPO_NAME"}'

@@ -1,0 +1,11 @@
+# Failed checkouts in the last 10 minutes (parse the JSON, then filter on a field)
+{service_name="shop"} | json | msg="checkout failed"
+
+# Every line, from every service and the ingress, for one request
+{k8s_namespace_name=~"shop|kube-system"} |= "8bdb691a9a5087a6"
+
+# Errors and warnings per service, as a number (a metric made from logs)
+sum by (service_name) (count_over_time({k8s_namespace_name="shop"} | json | level=~"error|warning" [10m]))
+
+# Why were cards declined?
+sum by (reason) (count_over_time({service_name="payments"} | json | msg="card declined" [10m]))

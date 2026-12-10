@@ -1,0 +1,57 @@
+apiVersion: v1
+kind: Pod
+metadata: { name: good-pod, namespace: web }
+spec:
+  containers:
+    - name: hello
+      image: localhost:5000/hello@sha256:837a3ac49515033bb1bcc865e4ff3f5a9e77481ae9d33f78039514f1740ce43d
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: good-deploy, namespace: web }
+spec:
+  selector: { matchLabels: { app: good } }
+  template:
+    metadata: { labels: { app: good } }
+    spec:
+      containers:
+        - name: hello
+          image: localhost:5000/hello@sha256:837a3ac49515033bb1bcc865e4ff3f5a9e77481ae9d33f78039514f1740ce43d
+---
+apiVersion: v1
+kind: Namespace
+metadata: { name: owned, labels: { team: platform } }
+---
+apiVersion: v1
+kind: Namespace
+metadata: { name: unowned }
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: debug-root
+  namespace: web
+spec:
+  containers:
+    - name: shell
+      image: localhost:5000/toolbox:1
+      command: ["sleep", "3600"]
+      securityContext:
+        privileged: true
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: quick-test
+  namespace: web
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app: quick-test }
+  template:
+    metadata:
+      labels: { app: quick-test }
+    spec:
+      containers:
+        - name: hello
+          image: localhost:5000/hello:1.2

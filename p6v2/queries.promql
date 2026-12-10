@@ -1,0 +1,13 @@
+# Request rate, per route (requests per second, averaged over 5 minutes)
+sum by (route) (rate(http_requests_total{service="shop"}[5m]))
+
+# Error rate: the share of requests answered with a 5xx
+sum(rate(http_requests_total{service="shop",status=~"5.."}[5m]))
+  / sum(rate(http_requests_total{service="shop"}[5m]))
+
+# p95 latency, per route, from the histogram buckets
+histogram_quantile(0.95, sum by (le, route) (rate(http_request_duration_seconds_bucket{service="shop"}[5m])))
+
+# Average latency (for comparison: it hides the slow tail)
+sum by (route) (rate(http_request_duration_seconds_sum{service="shop"}[5m]))
+  / sum by (route) (rate(http_request_duration_seconds_count{service="shop"}[5m]))

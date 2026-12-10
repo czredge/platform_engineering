@@ -1,0 +1,59 @@
+# CheckoutSlow + the SLO recording rules and burn-rate alerts (CheckoutErrorsHigh retired: the fast burn replaces it).
+serverFiles:
+  recording_rules.yml:
+    groups:
+    - name: checkout-slo-recordings
+      rules:
+      - record: shop:checkout_errors:ratio_rate5m
+        expr: "sum(rate(http_requests_total{namespace=\"shop\",service=\"shop\",route=\"/checkout\",status=~\"5..\"}[5m]) or vector(0))\n  / sum(rate(http_requests_total{namespace=\"shop\",service=\"shop\"\
+          ,route=\"/checkout\"}[5m]))\n"
+      - record: shop:checkout_errors:ratio_rate30m
+        expr: "sum(rate(http_requests_total{namespace=\"shop\",service=\"shop\",route=\"/checkout\",status=~\"5..\"}[30m]) or vector(0))\n  / sum(rate(http_requests_total{namespace=\"shop\",service=\"shop\"\
+          ,route=\"/checkout\"}[30m]))\n"
+      - record: shop:checkout_errors:ratio_rate1h
+        expr: "sum(rate(http_requests_total{namespace=\"shop\",service=\"shop\",route=\"/checkout\",status=~\"5..\"}[1h]) or vector(0))\n  / sum(rate(http_requests_total{namespace=\"shop\",service=\"shop\"\
+          ,route=\"/checkout\"}[1h]))\n"
+      - record: shop:checkout_errors:ratio_rate6h
+        expr: "sum(rate(http_requests_total{namespace=\"shop\",service=\"shop\",route=\"/checkout\",status=~\"5..\"}[6h]) or vector(0))\n  / sum(rate(http_requests_total{namespace=\"shop\",service=\"shop\"\
+          ,route=\"/checkout\"}[6h]))\n"
+  alerting_rules.yml:
+    groups:
+    - name: shop-symptoms
+      rules:
+      - alert: CheckoutSlow
+        expr: 'histogram_quantile(0.95, sum by (le) (rate(http_request_duration_seconds_bucket{namespace="shop",service="shop",route="/checkout"}[5m]))) > 0.25
+
+          '
+        for: 10m
+        labels:
+          severity: page
+          team: shop
+        annotations:
+          summary: 'Checkout p95 is {{ $value | humanizeDuration }} (normal: under 250 ms)'
+          description: Customers wait too long to pay. Open a slow trace to find the slow step.
+          runbook_url: http://git.lab.example:3000/platform/runbooks/src/branch/main/checkout-slow.md
+          dashboard: https://dashboards.lab.example/projects/shop/dashboards/shop-health
+    - name: checkout-slo-alerts
+      rules:
+      - alert: CheckoutErrorBudgetFastBurn
+        expr: shop:checkout_errors:ratio_rate1h > (14.4 * 0.005) and shop:checkout_errors:ratio_rate5m > (14.4 * 0.005)
+        for: 2m
+        labels:
+          severity: page
+          team: shop
+          slo: checkout-availability
+        annotations:
+          summary: Checkout is burning its error budget more than 14x too fast
+          description: At this rate the whole 30-day budget is gone in about 2 days.
+          runbook_url: http://git.lab.example:3000/platform/runbooks/src/branch/main/checkout-errors.md
+      - alert: CheckoutErrorBudgetSlowBurn
+        expr: shop:checkout_errors:ratio_rate6h > (6 * 0.005) and shop:checkout_errors:ratio_rate30m > (6 * 0.005)
+        for: 15m
+        labels:
+          severity: ticket
+          team: shop
+          slo: checkout-availability
+        annotations:
+          summary: Checkout is burning its error budget 6x too fast
+          description: Not urgent tonight, but the budget runs out in about 5 days at this rate.
+          runbook_url: http://git.lab.example:3000/platform/runbooks/src/branch/main/checkout-errors.md

@@ -1,0 +1,39 @@
+# An example pipeline that pushes the shop's image with no stored keys.
+# Copy to .github/workflows/push-image.yml in the repository named in identity.tf's github_repo.
+# Check the current major versions of the actions before you use them.
+name: push-image
+
+on:
+  push:
+    branches: [main]
+
+# The line that lets the job request a signed token from GitHub. Without it, there's no token to swap.
+permissions:
+  id-token: write
+  contents: read
+
+env:
+  AWS_REGION: eu-west-1
+  ROLE_ARN: arn:aws:iam::<account-id>:role/shop-ci-push-images   # tofu output ci_role_arn
+
+jobs:
+  push:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # Swaps GitHub's token for credentials valid under an hour, for one role.
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ env.ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - id: ecr
+        uses: aws-actions/amazon-ecr-login@v2
+
+      - name: Build and push, tagged with the commit
+        env:
+          REGISTRY: ${{ steps.ecr.outputs.registry }}
+        run: |
+          docker build -t "$REGISTRY/shop:${GITHUB_SHA::12}" .
+          docker push "$REGISTRY/shop:${GITHUB_SHA::12}"

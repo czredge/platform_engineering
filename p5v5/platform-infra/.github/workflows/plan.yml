@@ -1,0 +1,26 @@
+# On every pull request: check, plan, and post the plan as a comment.
+name: tofu-plan
+on: pull_request
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    env:
+      AWS_ACCESS_KEY_ID: ${{ secrets.STATE_ACCESS_KEY }}
+      AWS_SECRET_ACCESS_KEY: ${{ secrets.STATE_SECRET_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Format and validate
+        run: tofu fmt -check -recursive && tofu init -input=false -no-color && tofu validate -no-color
+      - name: Plan
+        run: tofu plan -input=false -no-color -lock-timeout=2m -out=plan.bin | tee plan.txt | tail -1
+      - name: Post the plan to the pull request
+        env:
+          API: ${{ vars.FORGE_API }}            # e.g. https://api.github.com, or your Gitea's /api/v1
+          TOKEN: ${{ secrets.FORGE_TOKEN }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          body=$(printf '### tofu plan\n```\n%s\n```\n' "$(grep -E '^  # |^Plan:|^No changes' plan.txt)")
+          jq -n --arg b "$body" '{body: $b}' | curl -sf -X POST -H "Authorization: token $TOKEN" \
+            -H "Content-Type: application/json" -d @- "$API/repos/${{ github.event.repository.full_name }}/issues/$PR/comments" > /dev/null
+          echo "posted to PR #$PR"

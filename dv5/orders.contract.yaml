@@ -1,0 +1,23 @@
+# Data contract: orders, as landed in s3://lake/raw/orders/
+dataset: orders
+owner:
+  source: shop team (#shop)          # who to tell when the app changes
+  pipeline: data team (#data)
+schema:                               # columns and types; a missing column or a different type fails the run
+  id: VARCHAR
+  total: DECIMAL(12,2)
+  status: VARCHAR
+  created: TIMESTAMP WITH TIME ZONE
+rows:                                 # each bad row goes to quarantine, with the reason
+  - name: id present
+    check: id IS NOT NULL
+  - name: known status
+    check: status IN ('paid', 'declined', 'payment_failed')
+  - name: positive total
+    check: total > 0
+dataset_rules:                        # these fail the whole run
+  unique_id: true
+  freshness_minutes: 60               # today's newest order must be this recent
+known_gaps:                           # written down, so nobody "fixes" them twice
+  - order_items exist only for app orders created since 2026-11-27 21:27 UTC (the shop release that added them);
+    the history import and earlier orders have no items. Agreed with the shop team.

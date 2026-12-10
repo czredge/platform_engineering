@@ -1,0 +1,7 @@
+options {
+    directory "/var/cache/bind";
+    listen-on { 127.0.0.1; };
+    listen-on-v6 { none; };
+    recursion no;          // this server only answers for its own zones
+    allow-query { 127.0.0.1; };
+};

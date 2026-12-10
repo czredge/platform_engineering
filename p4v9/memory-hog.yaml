@@ -1,0 +1,14 @@
+# A container that keeps allocating memory, with a 32 MiB limit. Watch it get OOMKilled.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: memory-hog
+spec:
+  restartPolicy: Never
+  containers:
+    - name: hog
+      image: localhost:5000/toolbox:1
+      command: ["bash", "-c", "echo allocating 100 MB...; data=$(head -c 104857600 /dev/zero | tr '\\000' a); sleep 3600"]
+      resources:
+        requests: { memory: 32Mi, cpu: 10m }
+        limits:   { memory: 32Mi, cpu: 100m }

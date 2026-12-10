@@ -1,0 +1,30 @@
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: orders-pipeline
+  namespace: data
+spec:
+  schedule: "*/15 * * * *"          # every 15 minutes
+  timeZone: Etc/UTC
+  concurrencyPolicy: Forbid          # never two runs at once
+  startingDeadlineSeconds: 300       # a run missed by more than 5 minutes is skipped, not piled up
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 2                # retry a failed run twice
+      activeDeadlineSeconds: 900     # and give up after 15 minutes
+      template:
+        spec:
+          restartPolicy: Never
+          containers:
+          - name: run
+            image: localhost:5000/orders-pipeline@sha256:c85e53e75ad04c659ab0007d91dc3a4f2d9e27a6f5e8f96668933a71706659d6   # 1.0
+            args: ["run.py"]         # today, in UTC; a backfill passes FIRST and LAST days
+            envFrom:
+            - secretRef: { name: pipeline-env }
+            env:
+            - { name: JOB_NAME, value: orders-pipeline }
+            resources:
+              requests: { cpu: 100m, memory: 256Mi }
+              limits: { memory: 1Gi }

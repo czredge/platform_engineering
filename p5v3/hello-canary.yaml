@@ -1,0 +1,32 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: hello-canary
+spec:
+  replicas: 2
+  selector:
+    matchLabels: { app: hello, track: canary }
+  template:
+    metadata:
+      labels: { app: hello, track: canary }
+    spec:
+      containers:
+        - name: hello
+          image: localhost:5000/hello:f1545c8
+          env:
+            - { name: GREETING, value: "canary" }
+          readinessProbe:
+            httpGet: { path: /ready, port: 8080 }
+          resources:
+            requests: { cpu: 20m, memory: 16Mi }
+            limits: { memory: 64Mi }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: hello-canary
+spec:
+  selector: { app: hello, track: canary }
+  ports:
+    - port: 80
+      targetPort: 8080

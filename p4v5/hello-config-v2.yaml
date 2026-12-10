@@ -1,0 +1,7 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: hello-config-v2
+immutable: true
+data:
+  GREETING: "Configured by v2"

@@ -1,0 +1,15 @@
+# Defaults. Override per environment with -f values-<env>.yaml
+replicaCount: 1
+image:
+  repository: localhost:5000/hello
+  tag: ""             # empty = use the chart's appVersion
+  digest: ""          # set to deploy an exact image: sha256:...
+greeting: "Hello from Helm"
+resources:
+  requests: { cpu: 50m, memory: 32Mi }
+  limits: { cpu: 200m, memory: 64Mi }
+autoscaling:
+  enabled: false
+  minReplicas: 2
+  maxReplicas: 6
+  targetCPUUtilizationPercentage: 50

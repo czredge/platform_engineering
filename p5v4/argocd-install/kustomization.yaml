@@ -1,0 +1,21 @@
+# Argo CD, pinned to one release.
+# Apply with: kubectl apply -k argocd-install --server-side --force-conflicts
+namespace: argocd
+resources:
+  - https://raw.githubusercontent.com/argoproj/argo-cd/v3.6.3/manifests/install.yaml   # pin a release; never "stable"
+patches:
+  # this lab does not use single sign-on, notifications or ApplicationSets
+  - target: {kind: Deployment, name: argocd-dex-server}
+    patch: '[{"op":"replace","path":"/spec/replicas","value":0}]'
+  - target: {kind: Deployment, name: argocd-notifications-controller}
+    patch: '[{"op":"replace","path":"/spec/replicas","value":0}]'
+  - target: {kind: Deployment, name: argocd-applicationset-controller}
+    patch: '[{"op":"replace","path":"/spec/replicas","value":0}]'
+# Only if your lab can't reach public registries: rebuild the images (see lab-images/) and uncomment.
+# images:
+#   - name: quay.io/argoproj/argocd
+#     newName: localhost:5000/argocd
+#     newTag: v3.6.3
+#   - name: public.ecr.aws/docker/library/redis
+#     newName: localhost:5000/redis
+#     newTag: lab
